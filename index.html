@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="th" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pastel Steel - แอปบันทึกรายรับรายจ่าย</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        steel: {
+                            50: '#f4f5f6',
+                            100: '#e9ebed',
+                            400: '#707d86',
+                            700: '#434d53',
+                            800: '#2d3439',
+                            900: '#1e2225',
+                        },
+                        limelaser: {
+                            300: '#e3ff66',
+                            400: '#ccff00', /* Laser Lime */
+                            500: '#b5e600',
+                        },
+                        pastel: {
+                            cream: '#fdfbf7',
+                            pink: '#fff0f3',
+                            green: '#e8f5e9',
+                            red: '#ffebee',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Sarabun', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .accordion-content {
+            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="bg-pastel-cream text-steel-800 dark:bg-steel-900 dark:text-steel-100 min-h-screen antialiased">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3"></div>
+
+    <!-- Navigation Bar -->
+    <nav class="sticky top-0 z-40 bg-white/80 dark:bg-steel-800/80 backdrop-blur-md border-b border-steel-100 dark:border-steel-700 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-steel-800 text-limelaser-400 rounded-xl shadow-inner dark:bg-steel-100 dark:text-steel-900 transition-transform hover:scale-105 duration-300">
+                    <i class="fa-solid fa-wallet text-xl"></i>
+                </div>
+                <div>
+                    <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-steel-800 to-steel-400 dark:from-white dark:to-steel-400 bg-clip-text text-transparent">PASTEL</span>
+                    <span class="font-bold text-lg text-steel-700 dark:text-limelaser-400 font-mono">.STEEL</span>
+                </div>
+            </div>
+            
+            <!-- Dark / Light Mode Toggle Switch -->
+            <button id="theme-toggle" class="p-2 rounded-xl bg-white dark:bg-steel-700 shadow-md border border-steel-100 dark:border-steel-600 hover:border-limelaser-400 dark:hover:border-limelaser-400 transition-all duration-300 group">
+                <i id="theme-icon" class="fa-solid fa-moon text-steel-400 group-hover:text-steel-700 dark:text-limelaser-300 dark:group-hover:text-white transition-colors"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content Layout Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        
+        <!-- SECTION 1: Top Dashboard Metrics -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Income Card (Pastel Green Theme) -->
+            <div class="bg-pastel-green dark:bg-steel-800 border border-emerald-100 dark:border-steel-700 rounded-3xl p-6 shadow-sm hover:shadow-xl dark:hover:shadow-[0_10px_30px_rgba(0,0,0,0.3)] transition-all duration-300 group relative overflow-hidden">
+                <div class="absolute -right-4 -bottom-4 text-emerald-200/40 dark:text-steel-700/20 text-8xl transform -rotate-12 transition-transform group-hover:scale-110 duration-500">
+                    <i class="fa-solid fa-arrow-trend-up"></i>
+                </div>
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-sm font-medium text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">รายรับรวม (Total Income)</span>
+                    <div class="w-8 h-8 rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </div>
+                </div>
+                <div class="text-3xl font-bold text-steel-900 dark:text-white tracking-tight" id="meta-income">฿0.00</div>
+                <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-2 font-light">อัปเดตแบบเรียลไทม์จากระบบข้อมูล</p>
+            </div>
+
+            <!-- Expense Card (Pastel Red Theme) -->
+            <div class="bg-pastel-red dark:bg-steel-800 border border-rose-100 dark:border-steel-700 rounded-3xl p-6 shadow-sm hover:shadow-xl dark:hover:shadow-[0_10px_30px_rgba(0,0,0,0.3)] transition-all duration-300 group relative overflow-hidden">
+                <div class="absolute -right-4 -bottom-4 text-rose-200/40 dark:text-steel-700/20 text-8xl transform rotate-12 transition-transform group-hover:scale-110 duration-500">
+                    <i class="fa-solid fa-arrow-trend-down"></i>
+                </div>
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-sm font-medium text-rose-800 dark:text-rose-300 uppercase tracking-wider">รายจ่ายรวม (Total Expense)</span>
+                    <div class="w-8 h-8 rounded-full bg-rose-500/10 dark:bg-rose-500/20 flex items-center justify-center text-rose-600 dark:text-rose-400">
+                        <i class="fa-solid fa-minus text-xs"></i>
+                    </div>
+                </div>
+                <div class="text-3xl font-bold text-steel-900 dark:text-white tracking-tight" id="meta-expense">฿0.00</div>
+                <p class="text-xs text-rose-700 dark:text-rose-400 mt-2 font-light">ตรวจสอบเกณฑ์งบประมาณสม่ำเสมอ</p>
+            </div>
+
+            <!-- Balance Card (Steel Grey + Laser Lime Core Theme) -->
+            <div class="bg-steel-800 dark:bg-steel-800 border border-steel-700 rounded-3xl p-6 shadow-lg hover:shadow-xl dark:hover:shadow-[0_10px_30px_rgba(204,255,0,0.1)] transition-all duration-300 group relative overflow-hidden md:col-span-1">
+                <div class="absolute -right-4 -bottom-4 text-steel-700/50 dark:text-steel-700/20 text-8xl transform -rotate-6 transition-transform group-hover:scale-110 duration-500">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                </div>
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-sm font-medium text-steel-300 dark:text-steel-300 uppercase tracking-wider">คงเหลือสุทธิ (Net Balance)</span>
+                    <div class="w-8 h-8 rounded-full bg-limelaser-400/20 flex items-center justify-center text-limelaser-400">
+                        <i class="fa-solid fa-star text-xs"></i>
+                    </div>
+                </div>
+                <div class="text-3xl font-bold text-limelaser-400 tracking-tight" id="meta-balance">฿0.00</div>
+                <p class="text-xs text-steel-400 mt-2 font-light">ยอดเงินคงเหลือสะสมสุทธิในปัจจุบัน</p>
+            </div>
+        </section>
+
+        <!-- SECTION 2: Budget Progress Bars (From Categories Sheet) -->
+        <section class="bg-white dark:bg-steel-800 rounded-3xl p-6 border border-steel-100 dark:border-steel-700 shadow-sm">
+            <h2 class="text-lg font-bold text-steel-900 dark:text-white mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-chart-pie text-steel-400 dark:text-limelaser-400"></i>
+                การควบคุมงบประมาณจำกัดรายจ่ายประจำเดือน
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="budget-progress-container">
+                <!-- Progress Bars Render Dynamically via JavaScript -->
+            </div>
+        </section>
+
+        <!-- SECTION 3: Collapsible Accordion Input Forms -->
+        <section class="space-y-4">
+            <!-- Accordion 1: ฟอร์มบันทึกธุรกรรม (Transactions) -->
+            <div class="bg-white dark:bg-steel-800 rounded-3xl border border-steel-100 dark:border-steel-700 shadow-sm overflow-hidden transition-all duration-300">
+                <button type="button" class="w-full px-6 py-4 flex items-center justify-between text-left focus:outline-none bg-steel-50/50 dark:bg-steel-700/30 hover:bg-steel-50 dark:hover:bg-steel-700/50 transition-colors" onclick="toggleAccordion('accordion-transaction')">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-steel-800 dark:bg-steel-700 flex items-center justify-center text-limelaser-400 shadow-md">
+                            <i class="fa-solid fa-receipt"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-steel-900 dark:text-white">ระบบบันทึกธุรกรรมรายรับ-รายจ่าย</h3>
+                            <p class="text-xs text-steel-400 font-light">กรอกข้อมูลการเงินส่งบันทึกลงสู่ฐานข้อมูล</p>
+                        </div>
+                    </div>
+                    <i id="accordion-transaction-icon" class="fa-solid fa-chevron-down text-steel-400 transition-transform duration-300 transform"></i>
+                </button>
+                
+                <div id="accordion-transaction" class="accordion-content max-h-0 overflow-hidden">
+                    <form id="form-transaction" class="p-6 border-t border-steel-100 dark:border-steel-700 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <div>
+                            <label class="block text-xs font-semibold text-steel-400 uppercase tracking-wider mb-2">ประเภทรายการ</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <label class="flex items-center justify-center p-3 rounded-xl border-2 border-emerald-200 dark:border-steel-600 bg-pastel-green/30 dark:bg-transparent cursor-pointer text-emerald-800 dark:text-emerald-400 font-medium transition-all hover:bg-pastel-green/50 has-[:checked]:bg-emerald-500 has-[:checked]:text-white has-[:checked]:border-emerald-600">
+                                    <input type="radio" name="tx-type" value="Income" checked class="hidden" onchange="handleFormTypeChange(this.value)">
+                                    <i class="fa-solid fa-circle-plus mr-2"></i> รายรับ
+                                </label>
+                                <label class="flex items-center justify-center p-3 rounded-xl border-2 border-rose-100 dark:border-steel-600 bg-transparent cursor-pointer text-steel-400 dark:text-steel-400 font-medium transition-all hover:bg-pastel-red/30 has-[:checked]:bg-rose-500 has-[:checked]:text-white has-[:checked]:border-rose-600">
+                                    <input type="radio" name="tx-type" value="Expense" class="hidden" onchange="handleFormTypeChange(this.value)">
+                                    <i class="fa-solid fa-circle-minus mr-2"></i> รายจ่าย
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-steel-400 uppercase tracking-wider mb-2">จำนวนเงิน (บาท)</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-steel-400">฿</div>
+                                <input type="number" id="tx-amount" step="0.01" required placeholder="0.00" class="w-full pl-8 pr-4 py-3 rounded-xl border border-steel-200 dark:border-steel-600 bg-transparent text-steel-900 dark:text-white placeholder-steel-400 focus:outline-none focus:border-steel-800 dark:focus:border-limelaser-400 focus:ring-1 focus:ring-steel-800 dark:focus:ring-limelaser-400 transition-all">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-steel-400 uppercase tracking-wider mb-2">หมวดหมู่</label>
+                            <select id="tx-category" required class="w-full px-4 py-3 rounded-xl border border-steel-200 dark:border-steel-600 bg-white dark:bg-steel-800 text-steel-900 dark:text-white focus:outline-none focus:border-steel-800 dark:focus:border-limelaser-400 transition-all"></select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-steel-400 uppercase tracking-wider mb-2">วันที่ทำรายการ</label>
+                            <input type="date" id="tx-date" required class="w-full px-4 py-3 rounded-xl border border-steel-200 dark:border-steel-600 bg-transparent text-steel-900 dark:text-white focus:outline-none focus:border-steel-800 dark:focus:border-limelaser-400 transition-all">
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold text-steel-400 uppercase tracking-wider mb-2">หมายเหตุ / รายละเอียด</label>
+                            <input type="text" id="tx-note" placeholder="บันทึกช่วยจำสั้นๆ..." class="w-full px-4 py-3 rounded-xl border border-steel-200 dark:border-steel-600 bg-transparent text-steel-900 dark:text-white placeholder-steel-400 focus:outline-none focus:border-steel-800 dark:focus:border-limelaser-400 transition-all">
+                        </div>
+
+                        <div class="lg:col-span-3 flex justify-end pt-2">
+                            <button type="submit" class="px-6 py-3 bg-steel-800 hover:bg-steel-900 text-white dark:bg-limelaser-400 dark:hover:bg-limelaser-300 dark:text-steel-900 font-semibold rounded-xl shadow-md transition-all transform hover:-translate-y-0.5 flex items-center gap-2">
+                                <i class="fa-solid fa-paper-plane text-xs"></i> บันทึกธุรกรรมข้อมูล
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Accordion 2: ฟอร์มเพิ่มหมวดหมู่และงบประมาณ (Categories) -->
+            <div class="bg-white dark:bg-steel-800 rounded-3xl border border-steel-100 dark:border-steel-700 shadow-sm overflow-hidden transition-all duration-300">
+                <button type="button" class="w-full px-6 py-4 flex items-center justify-between text-left focus:outline-none bg-steel-50/50 dark:bg-steel-700/30 hover:bg-steel-50 dark:hover:bg-steel-700/50 transition-colors" onclick="toggleAccordion('accordion-category')">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-steel-800 dark:bg-steel-700 flex items-center justify-center text-limelaser-400 shadow-md">
+                            <i class="fa-solid fa-tags"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-steel-900 dark:text-white">จัดการหมวดหมู่และงบประมาณ (Settings)</h3>
+                            <p class="text-xs text-steel-400 font-light">เพิ่มโครงสร้างหมวดหมู่การเงินและกำหนดงบจำกัดวงเงิน</p>
+                        </div>
+                    </div>
+                    <i id="accordion-category-icon" class="fa-solid fa-chevron-down text-steel-400 transition-transform duration-300 transform"></i>
+                </button>
+                
+                <div id="accordion-category" class="accordion-content max-h-0 overflow-hidden">
+                    <form id="form-category" class="p-6 border-t border-steel-100 dark:border-steel-700 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <div>
+                            <label class="block text-xs font-semibold text-steel-400 uppercase tracking-wider mb-2">ชื่อหมวดหมู่ใหม่</label>
+                            <input type="text" id="cat-name" required placeholder="เช่น ค่าสตรีมมิ่ง, ท่องเที่ยว" class="w-full px-4 py-3 rounded-xl border border-steel-200 dark:border-steel-600 bg-transparent text-steel-900 dark:text-white placeholder-steel-400 focus:outline-none focus:border-steel-800 dark:focus:border-limelaser-400 transition-all">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-steel-400 uppercase tracking-wider mb-2">วงเงินงบประมาณรายเดือน (Budget)</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-steel-400">฿</div>
+                                <input type="number" id="cat-budget" step="1" required placeholder="ใส่ 0 หากไม่มีงบควบคุม" class="w-full pl-8 pr-4 py-3 rounded-xl border border-steel-200 dark:border-steel-600 bg-transparent text-steel-900 dark:text-white placeholder-steel-400 focus:outline-none focus:border-steel-800 dark:focus:border-limelaser-400 transition-all">
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-2 lg:col-span-1 flex items-end">
+                            <button type="submit" class="w-full md:w-auto px-6 py-3 bg-steel-700 hover:bg-steel-800 text-white dark:bg-steel-600 dark:hover:bg-steel-500 font-semibold rounded-xl shadow-md transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-plus-circle text-xs"></i> สร้างหมวดหมู่ใหม่
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: Recent Activity Log & Filter Grid Layout -->
+        <section class="bg-white dark:bg-steel-800 rounded-3xl border border-steel-100 dark:border-steel-700 shadow-sm overflow-hidden">
+            <div class="px-6 py-5 border-b border-steel-100 dark:border-steel-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-steel-900 dark:text-white flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-steel-400 dark:text-limelaser-400"></i>
+                        ประวัติและบันทึกธุรกรรมย้อนหลัง
+                    </h2>
+                    <p class="text-xs text-steel-400 font-light mt-0.5">แสดงข้อมูลรายการล่าสุดพร้อมระบบคัดกรองข้อมูลอัจฉริยะ</p>
+                </div>
+                
+                <!-- Filter Dropdown Parameter Inputs -->
+                <div class="flex items-center gap-3">
+                    <select id="filter-type" class="px-3 py-2 text-xs font-medium rounded-xl border border-steel-200 dark:border-steel-600 bg-white dark:bg-steel-700 text-steel-700 dark:text-white focus:outline-none focus:border-steel-800 dark:focus:border-limelaser-400 transition-all" onchange="renderFilteredHistory()">
+                        <option value="All">ทุกประเภทรายการ</option>
+                        <option value="Income">เฉพาะรายรับ</option>
+                        <option value="Expense">เฉพาะรายจ่าย</option>
+                    </select>
+                    
+                    <select id="filter-category" class="px-3 py-2 text-xs font-medium rounded-xl border border-steel-200 dark:border-steel-600 bg-white dark:bg-steel-700 text-steel-700 dark:text-white focus:outline-none focus:border-steel-800 dark:focus:border-limelaser-400 transition-all" onchange="renderFilteredHistory()">
+                        <!-- Categories Option Loaded Dynamically -->
+                    </select>
+                </div>
+            </div>
+
+            <!-- Responsive Table Element -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-steel-50/50 dark:bg-steel-700/50 border-b border-steel-100 dark:border-steel-700 text-xs font-bold text-steel-400 dark:text-steel-300 uppercase tracking-wider">
+                            <th class="px-6 py-4">วันทำรายการ</th>
+                            <th class="px-6 py-4">ประเภท</th>
+                            <th class="px-6 py-4">หมวดหมู่</th>
+                            <th class="px-6 py-4">หมายเหตุ / รายละเอียด</th>
+                            <th class="px-6 py-4 text-right">จำนวนเงิน</th>
+                            <th class="px-6 py-4 text-center">การจัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transaction-rows" class="divide-y divide-steel-100 dark:divide-steel-700 text-sm font-medium">
+                        <!-- Simulated Rows Managed via JavaScript Component Logic -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Table Empty State Placeholder -->
+            <div id="table-empty" class="hidden py-12 flex flex-col items-center justify-center text-steel-400">
+                <i class="fa-solid fa-folder-open text-4xl mb-3 text-steel-300"></i>
+                <p class="text-sm font-light">ไม่พบประวัติรายการที่ตรงกับเงื่อนไขการค้นหา</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Project Frontend Core JavaScript Operations -->
+    <script>
+        // --- 1. MOCKUP ARRAYS REPLICATING GOOGLE SHEETS SCHEMAS ---
+        let categoriesMock = [
+            { CategoryID: "CAT001", CategoryName: "อาหารและเครื่องดื่ม", Budget: 6000 },
+            { CategoryID: "CAT002", CategoryName: "การเดินทาง/ยานพาหนะ", Budget: 2500 },
+            { CategoryID: "CAT003", CategoryName: "ช้อปปิ้งและบันเทิง", Budget: 4000 },
+            { CategoryID: "CAT004", CategoryName: "เงินเดือน/รายได้เสริม", Budget: 0 }
+        ];
+
+        let transactionsMock = [
+            { Timestamp: "2026-07-10 10:12:44", TransactionID: "TX98231", Type: "Income", Amount: 35000, Category: "เงินเดือน/รายได้เสริม", Date: "2026-07-01", Note: "เงินเดือนประจำเดือนกรกฎาคม" },
+            { Timestamp: "2026-07-11 14:22:10", TransactionID: "TX98232", Type: "Expense", Amount: 1250, Category: "อาหารและเครื่องดื่ม", Date: "2026-07-11", Note: "มื้อเย็นบุฟเฟ่ต์กับทีมงาน" },
+            { Timestamp: "2026-07-12 08:30:15", TransactionID: "TX98233", Type: "Expense", Amount: 650, Category: "การเดินทาง/ยานพาหนะ", Date: "2026-07-12", Note: "เติมน้ำมันรถยนต์ประจำสัปดาห์" },
+            { Timestamp: "2026-07-13 18:45:00", TransactionID: "TX98234", Type: "Expense", Amount: 3800, Category: "ช้อปปิ้งและบันเทิง", Date: "2026-07-13", Note: "ซื้อหูฟังบลูทูธรุ่นใหม่" }
+        ];
+
+        // --- 2. INITIALIZATION ON APP LOAD ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set Default Input Date to Current Date
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('tx-date').value = today;
+
+            // Load Systems Components Data UI
+            initializeUI();
+            initTheme();
+        });
+
+        function initializeUI() {
+            renderCategorySelectors();
+            calculateMetricsDashboard();
+            renderCategoryBudgets();
+            renderFilteredHistory();
+        }
+
+        // --- 3. THEME ENGINE CONTROLLER (LIGHT / DARK) ---
+        function initTheme() {
+            const themeToggleBtn = document.getElementById('theme-toggle');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                themeIcon.className = "fa-solid fa-sun text-limelaser-400";
+            } else {
+                document.documentElement.classList.remove('dark');
+                themeIcon.className = "fa-solid fa-moon text-steel-400";
+            }
+
+            themeToggleBtn.addEventListener('click', () => {
+                if (document.documentElement.classList.contains('dark')) {
+                    document.documentElement.classList.remove('dark');
+                    localStorage.setItem('theme', 'light');
+                    themeIcon.className = "fa-solid fa-moon text-steel-400";
+                } else {
+                    document.documentElement.classList.add('dark');
+                    localStorage.setItem('theme', 'dark');
+                    themeIcon.className = "fa-solid fa-sun text-limelaser-400";
+                }
+            });
+        }
+
+        // --- 4. ACCORDION TOGGLE MECHANISM ---
+        function toggleAccordion(id) {
+            const content = document.getElementById(id);
+            const icon = document.getElementById(`${id}-icon`);
+            
+            if (content.style.maxHeight && content.style.maxHeight !== "0px") {
+                content.style.maxHeight = "0px";
+                icon.classList.remove('rotate-180');
+            } else {
+                content.style.maxHeight = content.scrollHeight + "px";
+                icon.classList.add('rotate-180');
+                // Automatically fix parent boundaries container sizing limits
+                setTimeout(() => { if(content.style.maxHeight !== "0px") content.style.maxHeight = "none"; }, 400);
+            }
+        }
+
+        // Dynamic adjustment styling structure on input category trigger change
+        function handleFormTypeChange(type) {
+            const labelContainers = document.querySelectorAll('input[name="tx-type"]');
+            labelContainers.forEach(input => {
+                const parent = input.parentElement;
+                if (input.checked) {
+                    if (type === 'Income') {
+                        parent.className = "flex items-center justify-center p-3 rounded-xl border-2 border-emerald-500 bg-emerald-500 text-white font-medium cursor-pointer transition-all";
+                    } else {
+                        parent.className = "flex items-center justify-center p-3 rounded-xl border-2 border-rose-500 bg-rose-500 text-white font-medium cursor-pointer transition-all";
+                    }
+                } else {
+                    parent.className = "flex items-center justify-center p-3 rounded-xl border-2 border-steel-200 dark:border-steel-600 bg-transparent text-steel-400 font-medium cursor-pointer transition-all hover:bg-steel-50 dark:hover:bg-steel-700/30";
+                }
+            });
+        }
+
+        // --- 5. DATA RENDERERS ENGINE ---
+        function renderCategorySelectors() {
+            const selectTx = document.getElementById('tx-category');
+            const selectFilter = document.getElementById('filter-category');
+            
+            let txOptions = "";
+            let filterOptions = `<option value="All">ทุกหมวดหมู่รายการ</option>`;
+            
+            categoriesMock.forEach(cat => {
+                txOptions += `<option value="${cat.CategoryName}">${cat.CategoryName}</option>`;
+                filterOptions += `<option value="${cat.CategoryName}">${cat.CategoryName}</option>`;
+            });
+            
+            selectTx.innerHTML = txOptions;
+            selectFilter.innerHTML = filterOptions;
+        }
+
+        function calculateMetricsDashboard() {
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            transactionsMock.forEach(tx => {
+                if (tx.Type === "Income") totalIncome += tx.Amount;
+                if (tx.Type === "Expense") totalExpense += tx.Amount;
+            });
+
+            let netBalance = totalIncome - totalExpense;
+
+            document.getElementById('meta-income').innerText = `฿${totalIncome.toLocaleString('th-TH', {minimumFractionDigits: 2})}`;
+            document.getElementById('meta-expense').innerText = `฿${totalExpense.toLocaleString('th-TH', {minimumFractionDigits: 2})}`;
+            document.getElementById('meta-balance').innerText = `฿${netBalance.toLocaleString('th-TH', {minimumFractionDigits: 2})}`;
+        }
+
+        function renderCategoryBudgets() {
+            const container = document.getElementById('budget-progress-container');
+            container.innerHTML = "";
+
+            // Calculate current monthly spending per category structure logic
+            let spentMap = {};
+            transactionsMock.forEach(tx => {
+                if (tx.Type === "Expense") {
+                    spentMap[tx.Category] = (spentMap[tx.Category] || 0) + tx.Amount;
+                }
+            });
+
+            categoriesMock.forEach(cat => {
+                if (cat.Budget === 0) return; // Ignore fields with zero budgets config setup
+
+                const spent = spentMap[cat.CategoryName] || 0;
+                const percentage = Math.min((spent / cat.Budget) * 100, 100);
+                
+                // Color Threshold Decision Logic (80% Changes to orange/red warning style)
+                let progressColor = "bg-steel-800 dark:bg-limelaser-400";
+                let bgBadge = "bg-steel-100 dark:bg-steel-700 text-steel-700 dark:text-steel-300";
+                
+                if (percentage >= 100) {
+                    progressColor = "bg-rose-500";
+                    bgBadge = "bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 animate-pulse";
+                } else if (percentage >= 80) {
+                    progressColor = "bg-amber-500";
+                    bgBadge = "bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400";
+                }
+
+                const cardHtml = `
+                    <div class="p-4 rounded-2xl bg-steel-50 dark:bg-steel-700/40 border border-steel-100 dark:border-steel-600 transition-all hover:scale-[1.01]">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-bold text-steel-700 dark:text-white truncate max-w-[150px]">${cat.CategoryName}</span>
+                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${bgBadge}">${percentage.toFixed(0)}%</span>
+                        </div>
+                        <div class="w-full h-2 bg-steel-200 dark:bg-steel-600 rounded-full overflow-hidden mb-2">
+                            <div class="h-full ${progressColor} rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-steel-400">
+                            <span>ใช้ไป: ฿${spent}</span>
+                            <span>งบ: ฿${cat.Budget}</span>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHtml;
+            });
+        }
+
+        function renderFilteredHistory() {
+            const filterType = document.getElementById('filter-type').value;
+            const filterCat = document.getElementById('filter-category').value;
+            const tbody = document.getElementById('transaction-rows');
+            const emptyState = document.getElementById('table-empty');
+            
+            tbody.innerHTML = "";
+
+            // Sorting newest transaction first (Desc)
+            let filteredList = [...transactionsMock].sort((a,b) => new Date(b.Date) - new Date(a.Date));
+
+            // Filtering calculations mapping operations
+            filteredList = filteredList.filter(tx => {
+                const matchType = (filterType === "All" || tx.Type === filterType);
+                const matchCat = (filterCat === "All" || tx.Category === filterCat);
+                return matchType && matchCat;
+            });
+
+            if (filteredList.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            filteredList.forEach(tx => {
+                const badgeStyle = tx.Type === "Income" 
+                    ? "bg-pastel-green text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400" 
+                    : "bg-pastel-red text-rose-800 dark:bg-rose-900/30 dark:text-rose-400";
+                
+                const amtSign = tx.Type === "Income" ? "+" : "-";
+                const amtStyle = tx.Type === "Income" ? "text-emerald-600 dark:text-emerald-400" : "text-steel-800 dark:text-steel-200";
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-steel-50/50 dark:hover:bg-steel-700/20 transition-colors duration-200 border-b border-steel-100 dark:border-steel-700/50";
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-steel-500 dark:text-steel-400 font-mono text-xs">${tx.Date}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2.5 py-1 text-xs rounded-lg font-bold uppercase tracking-wider ${badgeStyle}">${tx.Type === 'Income' ? 'รายรับ' : 'รายจ่าย'}</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-steel-700 dark:text-steel-200">${tx.Category}</td>
+                    <td class="px-6 py-4 max-w-xs truncate text-steel-500 dark:text-steel-400 font-light" title="${tx.Note || '-'}">${tx.Note || '-'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right font-mono font-bold ${amtStyle}">${amtSign}฿${tx.Amount.toLocaleString('th-TH', {minimumFractionDigits:2})}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <button onclick="deleteTransactionMock('${tx.TransactionID}')" class="text-steel-400 hover:text-rose-500 p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-all" title="ลบรายการ">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- 6. TOAST ALERTS & NOTIFICATION ENGINE ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgStyle = "bg-white dark:bg-steel-800 border-l-4 border-emerald-500 shadow-xl text-steel-800 dark:text-white";
+            let icon = `<i class="fa-solid fa-circle-check text-emerald-500"></i>`;
+            
+            if (type === 'alert') {
+                bgStyle = "bg-white dark:bg-steel-800 border-l-4 border-amber-500 shadow-xl text-steel-800 dark:text-white animate-bounce";
+                icon = `<i class="fa-solid fa-circle-exclamation text-amber-500"></i>`;
+            } else if (type === 'danger') {
+                bgStyle = "bg-steel-900 text-white border-l-4 border-rose-500 shadow-xl";
+                icon = `<i class="fa-solid fa-triangle-exclamation text-rose-500"></i>`;
+            }
+
+            toast.className = `flex items-center gap-3 p-4 rounded-xl min-w-[300px] text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 border border-steel-100 dark:border-steel-700 ${bgStyle}`;
+            toast.innerHTML = `
+                <div class="text-base">${icon}</div>
+                <div class="flex-1">${message}</div>
+                <button onclick="this.parentElement.remove()" class="text-steel-400 hover:text-steel-600 dark:hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Trigger CSS Animations Layout properties frame transitions
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+            
+            // Auto Dismiss Component Setup Timer
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-x-4');
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+
+        // --- 7. BACKEND BUSINESS LOGIC SIMULATIONS (SUBMITS OPERATIONS) ---
+        
+        // Form Transaction Action Submission Handler Logic
+        document.getElementById('form-transaction').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const type = document.querySelector('input[name="tx-type"]:checked').value;
+            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const category = document.getElementById('tx-category').value;
+            const date = document.getElementById('tx-date').value;
+            const note = document.getElementById('tx-note').value;
+
+            // BACKEND CHECK MANDATORY (Validation Rules Check Simulation)
+            if (!amount || amount <= 0) {
+                showToast("ข้อมูลไม่ถูกต้อง: จำนวนเงินต้องมีมูลค่ามากกว่า 0 บาท!", "danger");
+                return;
+            }
+
+            // Create temporary Object reflecting structural parameters layout schemas mapping definitions
+            const now = new Date();
+            const timestampStr = now.toISOString().replace('T', ' ').substring(0, 19);
+            const newTxID = "TX" + Math.floor(10000 + Math.random() * 90000);
+
+            const newTxObj = {
+                Timestamp: timestampStr,
+                TransactionID: newTxID,
+                Type: type,
+                Amount: amount,
+                Category: category,
+                Date: date,
+                Note: note
+            };
+
+            // Push element data item directly into records collection array structure array list references
+            transactionsMock.push(newTxObj);
+            showToast("เพิ่มและเก็บบันทึกข้อมูลธุรกรรมใหม่ลงในหน่วยความจำแล้ว");
+
+            // CHECK BUDGET ALERT LOGIC TRIGGER OPERATION (ฟังก์ชันที่ 4)
+            if (type === "Expense") {
+                const catConfig = categoriesMock.find(c => c.CategoryName === category);
+                if (catConfig && catConfig.Budget > 0) {
+                    // Summarize total monthly category expenditures accumulation calculation parameters
+                    let currentSpent = 0;
+                    transactionsMock.forEach(t => {
+                        if (t.Type === "Expense" && t.Category === category) currentSpent += t.Amount;
+                    });
+
+                    if (currentSpent > catConfig.Budget) {
+                        showToast(`แจ้งเตือนงบเกิน! หมวดหมู่ "${category}" ใช้เกินงบประมาณสะสมแล้ว (ใช้ไป ฿${currentSpent} / งบ ฿${catConfig.Budget})`, "alert");
+                    }
+                }
+            }
+
+            // UI Refresh Operations layout changes
+            document.getElementById('form-transaction').reset();
+            document.getElementById('tx-date').value = today; // reset back current date fallback setting configurations parameters defaults fields options
+            handleFormTypeChange('Income'); // Reset button layout style highlight state selector
+            initializeUI();
+        });
+
+        // Form Category Management Submission Handler Settings logic
+        document.getElementById('form-category').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const name = document.getElementById('cat-name').value.trim();
+            const budget = parseFloat(document.getElementById('cat-budget').value);
+
+            if (!name) {
+                showToast("โปรดระบุชื่อหมวดหมู่ที่เหมาะสม", "danger");
+                return;
+            }
+
+            const isDuplicate = categoriesMock.some(c => c.CategoryName.toLowerCase() === name.toLowerCase());
+            if (isDuplicate) {
+                showToast(`หมวดหมู่ "${name}" มีอยู่แล้วในฐานระบบสารสนเทศข้อมูล`, "danger");
+                return;
+            }
+
+            const newCatID = "CAT" + Math.floor(100 + Math.random() * 900);
+            categoriesMock.push({
+                CategoryID: newCatID,
+                CategoryName: name,
+                Budget: budget >= 0 ? budget : 0
+            });
+
+            showToast(`จัดสร้างและลงทะเบียนหมวดหมู่ "${name}" เรียบร้อยแล้ว`);
+            document.getElementById('form-category').reset();
+            initializeUI();
+        });
+
+        // Action deletion tracking execution procedures methods configurations mappings settings operations
+        function deleteTransactionMock(id) {
+            transactionsMock = transactionsMock.filter(t => t.TransactionID !== id);
+            showToast("ลบรายการข้อมูลธุรกรรมเป้าหมายเสร็จสิ้น", "danger");
+            initializeUI();
+        }
+    </script>
+</body>
+</html>
